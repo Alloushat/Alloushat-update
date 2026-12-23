@@ -1,0 +1,48 @@
+{
+  "hosts": [
+    "http://karaali.online:2052"
+  ],
+  "whatsapp": "9647756832160",
+  "plans": [
+    {
+      "name": "شهر واحد",
+      "price": "5,000"
+    },
+    {
+      "name": "3 أشهر",
+      "price": "10,000"
+    },
+    {
+      "name": "6 أشهر",
+      "price": "15,000"
+    },
+    {
+      "name": "سنة كاملة",
+      "price": "25,000"
+    }
+  ],
+  "payments": [
+    "زين كاش",
+    "ماستر الرافدين",
+    "رصيد آسيا"
+  ],
+  "requests": {},
+  "popup": {
+    "on": false,
+    "title": "",
+    "text": "",
+    "image": "",
+    "link": "",
+    "id": 1798062785533
+  },
+  "notification": {
+    "on": false,
+    "title": "",
+    "text": "",
+    "id": 1798062785533
+  },
+  "maintenance": {
+    "on": false,
+    "message": ""
+  }
+}
