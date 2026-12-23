@@ -1,0 +1,79 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة علوشات</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f1117;color:#eee;margin:0 auto;padding:14px;max-width:560px}
+h1{font-size:20px;text-align:center}h2{font-size:16px;margin:0 0 8px;color:#ffc53d}
+section{background:#1a1d27;border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;margin:10px 0 4px;color:#b7bccb}
+input,textarea{width:100%;box-sizing:border-box;background:#0f1117;color:#eee;border:1px solid #333a4d;border-radius:8px;padding:10px;font:inherit;font-size:16px}
+input[type=checkbox]{width:auto;transform:scale(1.4);margin-left:8px}
+button{width:100%;border:0;border-radius:10px;padding:13px;margin-top:12px;background:#ffc53d;color:#111;font:700 16px system-ui}
+button:disabled{opacity:.4}#msg{position:sticky;top:0;background:#26304a;border-radius:10px;padding:10px;margin-bottom:10px;white-space:pre-wrap;z-index:1}#msg:empty{display:none}
+.ltr{direction:ltr;text-align:left}
+</style></head><body>
+<h1>لوحة تحكم علوشات ستور</h1><div id="msg"></div>
+<section><h2>الاتصال</h2>
+<label>رمز GitHub (Token)</label><input id="token" type="password" class="ltr" autocomplete="off">
+<label><input id="keep" type="checkbox">احفظ الرمز بهذا الجهاز</label>
+<button id="load">دخول وتحميل الإعدادات</button></section>
+<section><h2>السيرفر (الهوست)</h2><label>هوست بكل سطر، الأول هو الأساسي</label><textarea id="hosts" rows="3" class="ltr"></textarea></section>
+<section><h2>الإعلان المنبثق</h2><label><input id="pOn" type="checkbox">مفعّل</label>
+<label>العنوان</label><input id="pTitle"><label>النص</label><textarea id="pText" rows="3"></textarea>
+<label>رابط الصورة (اختياري)</label><input id="pImg" class="ltr"><label>رابط عند الضغط (اختياري)</label><input id="pLink" class="ltr"></section>
+<section><h2>الإشعار</h2><label><input id="nOn" type="checkbox">مفعّل</label><label>العنوان</label><input id="nTitle"><label>النص</label><textarea id="nText" rows="2"></textarea></section>
+<section><h2>وضع الصيانة</h2><label><input id="mOn" type="checkbox">التطبيق متوقف للصيانة</label><label>رسالة الصيانة</label><input id="mText"></section>
+<section><h2>الاشتراكات</h2><label>رقم الواتساب</label><input id="wa" class="ltr" inputmode="numeric">
+<label>الباقات: سطر لكل باقة (الاسم = السعر)</label><textarea id="plans" rows="4"></textarea>
+<label>طرق الدفع: سطر لكل طريقة</label><textarea id="pays" rows="3"></textarea></section>
+<button id="savePanel" disabled>حفظ الإعدادات</button>
+<section style="margin-top:14px"><h2>تحديث التطبيق</h2><label>رقم الإصدار (versionCode)</label><input id="vCode" type="number" class="ltr">
+<label>رابط APK</label><input id="vUrl" class="ltr"><label><input id="vForce" type="checkbox">تحديث إجباري</label>
+<button id="saveVer" disabled>نشر التحديث</button></section>
+<script>
+const API='https://api.github.com/repos/Alloushat/Alloushat-update/contents/';
+const DEF={hosts:['http://karaali.online:2052'],whatsapp:'9647711608207',plans:[{name:'شهر واحد',price:'5,000'},{name:'3 أشهر',price:'10,000'},{name:'6 أشهر',price:'15,000'},{name:'سنة كاملة',price:'25,000'}],payments:['زين كاش','ماستر الرافدين','رصيد آسيا'],requests:{}};
+const $=id=>document.getElementById(id), sha={}, data={};
+const say=t=>{$('msg').textContent=t;scrollTo(0,0)};
+const enc=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const lines=id=>$(id).value.split('\n').map(s=>s.trim()).filter(Boolean);
+async function gh(file,opt={}){return fetch(API+file,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+$('token').value.trim(),Accept:'application/vnd.github+json'}})}
+async function read(file,def){const r=await gh(file);
+  if(r.status===404){delete sha[file];return def}
+  if(!r.ok)throw new Error(r.status===401?'الرمز غلط أو منتهي':'خطأ GitHub '+r.status);
+  const j=await r.json();sha[file]=j.sha;return JSON.parse(dec(j.content))}
+async function write(file,obj){const r=await gh(file,{method:'PUT',body:JSON.stringify({message:'panel: '+file,content:enc(JSON.stringify(obj,null,2)),sha:sha[file]})});
+  if(!r.ok)throw new Error(r.status===403||r.status===404?'الرمز ما عنده صلاحية الكتابة على المستودع':r.status===409?'الملف تغيّر، حمّل الإعدادات من جديد':'خطأ GitHub '+r.status);
+  sha[file]=(await r.json()).content.sha}
+$('load').onclick=async()=>{ $('savePanel').disabled=$('saveVer').disabled=true;say('جاري التحميل...');
+ try{
+  const repo=await fetch(API.replace('/contents/',''),{headers:{Authorization:'Bearer '+$('token').value.trim()}});
+  if(!repo.ok)throw new Error('ما أكدر أوصل للمستودع، تأكد من الرمز');
+  const p=data.p={...DEF,...await read('panel.json',{})}, v=data.v=await read('version.json',{});
+  $('hosts').value=p.hosts.join('\n');
+  const a=p.popup||{},n=p.notification||{},m=p.maintenance||{};
+  $('pOn').checked=!!a.on;$('pTitle').value=a.title||'';$('pText').value=a.text||'';$('pImg').value=a.image||'';$('pLink').value=a.link||'';
+  $('nOn').checked=!!n.on;$('nTitle').value=n.title||'';$('nText').value=n.text||'';
+  $('mOn').checked=!!m.on;$('mText').value=m.message||'';
+  $('wa').value=p.whatsapp;$('plans').value=p.plans.map(x=>x.name+' = '+x.price).join('\n');$('pays').value=p.payments.join('\n');
+  $('vCode').value=v.versionCode||'';$('vUrl').value=v.url||'';$('vForce').checked=!!v.force;
+  try{$('keep').checked?localStorage.setItem('t',$('token').value):localStorage.removeItem('t')}catch(e){}
+  $('savePanel').disabled=$('saveVer').disabled=false;say('تم التحميل ✅')
+ }catch(e){say('❌ '+e.message)}};
+const stamp=(old,o)=>({...o,id:old&&old.title===o.title&&old.text===o.text&&old.id?old.id:Date.now()});
+$('savePanel').onclick=async()=>{const hosts=lines('hosts').map(h=>h.replace(/\/+$/,''));
+ if(!hosts.length||!hosts.every(h=>/^https?:\/\/[^\s\/]+$/.test(h)))return say('❌ الهوست لازم يكون مثل http://example.com:2052');
+ const bad=lines('plans').find(l=>!l.includes('='));if(bad)return say('❌ هاي الباقة بدون = : '+bad);
+ const p={...data.p,hosts,
+  popup:stamp(data.p.popup,{on:$('pOn').checked,title:$('pTitle').value,text:$('pText').value,image:$('pImg').value.trim(),link:$('pLink').value.trim()}),
+  notification:stamp(data.p.notification,{on:$('nOn').checked,title:$('nTitle').value,text:$('nText').value}),
+  maintenance:{on:$('mOn').checked,message:$('mText').value},
+  whatsapp:$('wa').value.trim(),
+  plans:lines('plans').map(l=>{const i=l.indexOf('=');return{name:l.slice(0,i).trim(),price:l.slice(i+1).trim()}}),
+  payments:lines('pays')};
+ say('جاري الحفظ...');try{await write('panel.json',p);data.p=p;say('تم حفظ الإعدادات ✅')}catch(e){say('❌ '+e.message)}};
+$('saveVer').onclick=async()=>{const c=Number($('vCode').value),u=$('vUrl').value.trim();
+ if(!Number.isInteger(c)||c<1||!u.startsWith('https://'))return say('❌ تأكد من رقم الإصدار ورابط APK');
+ if(!confirm('نشر التحديث '+c+' للمشتركين؟'))return;
+ say('جاري النشر...');try{const v={...data.v,versionCode:c,url:u,force:$('vForce').checked};await write('version.json',v);data.v=v;say('تم نشر التحديث ✅')}catch(e){say('❌ '+e.message)}};
+try{const t=localStorage.getItem('t');if(t){$('token').value=t;$('keep').checked=true}}catch(e){}
+</script></body></html>
