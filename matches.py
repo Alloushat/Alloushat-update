@@ -84,3 +84,9 @@ if matches != old:
     json.dump({'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'matches': matches},
               open('matches.json', 'w', encoding='utf-8'), ensure_ascii=False)
 # highlights enabled
+if key:
+    cid = yt('channels', part='snippet', forHandle='@beINSPORTS')[0]['id']
+    after = sorted(m['utc'] for m in matches if m['status'] == 'FINISHED')[-20]
+    for label, extra in (('embed', {'videoEmbeddable': 'true'}), ('any', {})):
+        for i in yt('search', part='snippet', type='video', channelId=cid, maxResults=12, order='date', publishedAfter=after, q='ملخص', **extra):
+            print('DBG', label, i['snippet']['publishedAt'], i['snippet']['title'])
