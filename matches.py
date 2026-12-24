@@ -85,8 +85,11 @@ if matches != old:
               open('matches.json', 'w', encoding='utf-8'), ensure_ascii=False)
 # highlights enabled
 if key:
-    cid = yt('channels', part='snippet', forHandle='@beINSPORTS')[0]['id']
-    after = sorted(m['utc'] for m in matches if m['status'] == 'FINISHED')[-20]
-    for label, extra in (('embed', {'videoEmbeddable': 'true'}), ('any', {})):
-        for i in yt('search', part='snippet', type='video', channelId=cid, maxResults=12, order='date', publishedAfter=after, q='ملخص', **extra):
-            print('DBG', label, i['snippet']['publishedAt'], i['snippet']['title'])
+    for h in ('@beINSPORTS', '@beINSPORTSarabic', '@beINSPORTSArabia', '@beINSPORTSMENA', '@beINSPORTSNews'):
+        try:
+            c = yt('channels', part='snippet,statistics,contentDetails', forHandle=h)[0]
+            print('DBG', h, c['id'], c['snippet']['title'], c['statistics'].get('subscriberCount'))
+            for i in yt('playlistItems', part='snippet', playlistId=c['contentDetails']['relatedPlaylists']['uploads'], maxResults=25):
+                print('DBG   ', i['snippet']['publishedAt'], i['snippet']['title'])
+        except Exception as e:
+            print('DBG', h, 'x', repr(e))
