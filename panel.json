@@ -27,13 +27,7 @@
     "رصيد آسيا"
   ],
   "requests": {},
-  "notifications": [
-    {
-      "id": 1798147837047,
-      "title": "عرض خاص",
-      "text": "استغلوا العرض اليوم بس"
-    }
-  ],
+  "notifications": [],
   "popup": {
     "on": false,
     "title": "",
