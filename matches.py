@@ -69,3 +69,4 @@ for m in sorted(matches, key=lambda m: m['utc'], reverse=True):
 if matches != old:
     json.dump({'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'matches': matches},
               open('matches.json', 'w', encoding='utf-8'), ensure_ascii=False)
+# highlights enabled
