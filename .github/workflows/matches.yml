@@ -17,13 +17,15 @@ jobs:
           FOOTBALL_TOKEN: ${{ secrets.FOOTBALL_TOKEN }}
         run: |
           if [ -z "$FOOTBALL_TOKEN" ]; then echo "FOOTBALL_TOKEN not set"; exit 0; fi
+          pip install -q cairosvg pillow
           python3 matches.py
       - name: save
         run: |
-          if [ -f matches.json ] && [ -n "$(git status --porcelain matches.json)" ]; then
+          if [ -f matches.json ] && [ -n "$(git status --porcelain matches.json crests)" ]; then
             git config user.name matches-bot
             git config user.email actions@github.com
             git add matches.json
+            if [ -d crests ]; then git add crests; fi
             git commit -m "update matches"
             git pull --rebase
             git push
