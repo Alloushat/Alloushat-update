@@ -3,7 +3,7 @@ NAMES = {'CL':'دوري أبطال أوروبا','PL':'الدوري الإنكل
          'FL1':'الدوري الفرنسي','ELC':'دوري الدرجة الأولى الإنكليزي','WC':'كأس العالم','EC':'كأس أمم أوروبا'}
 today = dt.datetime.now(dt.timezone.utc).date()
 url = 'https://api.football-data.org/v4/matches?competitions=%s&dateFrom=%s&dateTo=%s' % (
-    ','.join(NAMES), today - dt.timedelta(2), today + dt.timedelta(3))
+    ','.join(NAMES), today - dt.timedelta(2), today + dt.timedelta(8))
 req = urllib.request.Request(url, headers={'X-Auth-Token': os.environ['FOOTBALL_TOKEN']})
 data = json.load(urllib.request.urlopen(req, timeout=30))
 team = lambda t: t.get('shortName') or t.get('name') or '?'

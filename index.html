@@ -37,6 +37,7 @@ a{color:var(--g)}
 <section><h2>💎 الاشتراكات</h2><label>رقم الواتساب</label><input id="wa" class="ltr" inputmode="numeric"><button class="save" id="sWa">حفظ الرقم</button>
 <label>الباقات: سطر لكل باقة (الاسم = السعر)</label><textarea id="plans" rows="4"></textarea><button class="save" id="sPlans">حفظ الباقات</button>
 <label>طرق الدفع: سطر لكل طريقة</label><textarea id="pays" rows="3"></textarea><button class="save" id="sPays">حفظ طرق الدفع</button></section>
+<section><h2>⏩ أزرار التخطي</h2><label>تخطي المقدمة: كم ثانية يقفز</label><input id="sIn" type="number" class="ltr"><label>زر تخطي النهاية يطلع قبل الآخر بكم ثانية</label><input id="sEnd" type="number" class="ltr"><button class="save" id="sSkip">حفظ التخطي</button></section>
 <section><h2>⚽ المباريات</h2><p id="mInfo" style="margin:4px 0">—</p><small>الجدول يتحدث وحده كل نص ساعة. يحتاج مفتاح مجاني من <a href="https://www.football-data.org/client/register" target="_blank">football-data.org</a> تضيفه بالمستودع باسم <b>FOOTBALL_TOKEN</b> من <a href="https://github.com/Alloushat/Alloushat-update/settings/secrets/actions/new" target="_blank">هنا</a>.</small></section>
 <section><h2>⬆️ تحديث التطبيق</h2><label>رقم الإصدار (versionCode)</label><input id="vCode" type="number" class="ltr"><label>رابط APK</label><input id="vUrl" class="ltr"><label class="sw"><input id="vForce" type="checkbox">تحديث إجباري</label><button class="save" id="sVer">نشر التحديث</button></section>
 </fieldset></main><div id="msg"></div>
@@ -64,6 +65,7 @@ on('load',async()=>{say('جاري التحميل...',1);const repo=await gh('');
  $('tOn').checked=!!t.on;$('tText').value=t.text||'';$('pOn').checked=!!a.on;$('pTitle').value=a.title||'';$('pText').value=a.text||'';$('pLink').value=a.link||'';showImage(a.image||'');
  $('hosts').value=cur.hosts.join('\n');$('mOn').checked=!!m.on;$('mText').value=m.message||'';
  $('wa').value=cur.whatsapp;$('plans').value=cur.plans.map(x=>x.name+' = '+x.price).join('\n');$('pays').value=cur.payments.join('\n');
+ $('sIn').value=cur.skip?.intro||90;$('sEnd').value=cur.skip?.end||150;
  $('vCode').value=v.versionCode||'';$('vUrl').value=v.url||'';$('vForce').checked=!!v.force;drawNotes();
  const mt=(await read('matches.json')).obj;$('mInfo').textContent=mt?'آخر تحديث: '+new Date(mt.updated).toLocaleString('ar-IQ')+' • عدد المباريات: '+mt.matches.length:'⚠️ بعد ماكو جدول، ضيف المفتاح';
  try{$('keep').checked?localStorage.setItem('t',$('token').value):localStorage.removeItem('t')}catch(e){}
@@ -79,6 +81,7 @@ on('sPop',()=>save(p=>p.popup={on:$('pOn').checked,title:$('pTitle').value.trim(
 on('sHosts',()=>{const h=lines('hosts').map(x=>x.replace(/\/+$/,''));if(!h.length||!h.every(x=>/^https?:\/\/[^\s\/]+$/.test(x)))return say('❌ الهوست لازم يكون مثل http://example.com:2052');
  if(!confirm('تغيير السيرفر يأثر على كل المشتركين، متأكد؟'))return;return save(p=>p.hosts=h,'انحفظ السيرفر')});
 on('sMaint',()=>{if($('mOn').checked&&!confirm('راح يتوقف التطبيق عند كل المشتركين، متأكد؟'))return;return save(p=>p.maintenance={on:$('mOn').checked,message:$('mText').value.trim()},'انحفظت الصيانة')});
+on('sSkip',()=>{const intro=Number($('sIn').value),end=Number($('sEnd').value);if(!(intro>0&&end>0))return say('❌ اكتب أرقام صحيحة');return save(p=>p.skip={intro,end},'انحفظ التخطي')});
 on('sWa',()=>save(p=>p.whatsapp=$('wa').value.trim(),'انحفظ الرقم'));
 on('sPlans',()=>{const bad=lines('plans').find(l=>!l.includes('='));if(bad)return say('❌ هاي الباقة بدون = : '+bad);
  return save(p=>p.plans=lines('plans').map(l=>{const i=l.indexOf('=');return{name:l.slice(0,i).trim(),price:l.slice(i+1).trim()}}),'انحفظت الباقات')});
