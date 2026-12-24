@@ -1,7 +1,7 @@
 name: matches
 on:
   push:
-    paths: [matches.py, .github/workflows/matches.yml]
+    paths: [matches.py, teams_ar.py, .github/workflows/matches.yml]
   schedule:
     - cron: '7,37 * * * *'
   workflow_dispatch:
@@ -15,6 +15,7 @@ jobs:
       - name: fetch matches
         env:
           FOOTBALL_TOKEN: ${{ secrets.FOOTBALL_TOKEN }}
+          YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY }}
         run: |
           if [ -z "$FOOTBALL_TOKEN" ]; then echo "FOOTBALL_TOKEN not set"; exit 0; fi
           pip install -q cairosvg pillow

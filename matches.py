@@ -1,4 +1,5 @@
-import io, json, os, urllib.request, datetime as dt
+import io, json, os, urllib.parse, urllib.request, datetime as dt
+from teams_ar import AR
 NAMES = {'CL':'دوري أبطال أوروبا','PL':'الدوري الإنكليزي','PD':'الدوري الإسباني','SA':'الدوري الإيطالي','BL1':'الدوري الألماني',
          'FL1':'الدوري الفرنسي','ELC':'دوري الدرجة الأولى الإنكليزي','WC':'كأس العالم','EC':'كأس أمم أوروبا'}
 today = dt.datetime.now(dt.timezone.utc).date()
@@ -8,7 +9,7 @@ def fetch(a, b):
     return json.load(urllib.request.urlopen(req, timeout=30))['matches']
 
 found = {m['id']: m for m in fetch(today - dt.timedelta(9), today + dt.timedelta(1)) + fetch(today, today + dt.timedelta(9))}
-team = lambda t: t.get('shortName') or t.get('name') or '?'
+team = lambda t: AR.get(t.get('shortName')) or AR.get(t.get('name')) or t.get('shortName') or t.get('name') or '?'
 
 def crest(t):
     """Save the team badge as a small PNG in the repo (the app cannot draw SVG)."""
@@ -44,6 +45,27 @@ try:
     old = json.load(open('matches.json', encoding='utf-8'))['matches']
 except Exception:
     old = None
+
+# Optional: with a YOUTUBE_KEY secret, find one highlights video per finished match so the app can play it directly.
+key = os.environ.get('YOUTUBE_KEY')
+known = {(m['utc'], m['hc'], m['ac']): m['yt'] for m in old or [] if m.get('yt')}
+searches = 0
+for m in sorted(matches, key=lambda m: m['utc'], reverse=True):
+    k = (m['utc'], m['hc'], m['ac'])
+    if k in known:
+        m['yt'] = known[k]
+    elif key and m['status'] == 'FINISHED' and searches < 8:
+        searches += 1
+        q = urllib.parse.urlencode({'part': 'snippet', 'type': 'video', 'videoEmbeddable': 'true', 'maxResults': 1,
+                                    'publishedAfter': m['utc'], 'q': 'ملخص مباراة %s و %s' % (m['home'], m['away']), 'key': key})
+        try:
+            items = json.load(urllib.request.urlopen('https://www.googleapis.com/youtube/v3/search?' + q, timeout=20))['items']
+            if items:
+                m['yt'] = items[0]['id']['videoId']
+        except Exception as e:
+            print('youtube failed', e)
+            break
+
 if matches != old:
     json.dump({'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'matches': matches},
               open('matches.json', 'w', encoding='utf-8'), ensure_ascii=False)
