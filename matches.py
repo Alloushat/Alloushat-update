@@ -46,25 +46,39 @@ try:
 except Exception:
     old = None
 
-# Optional: with a YOUTUBE_KEY secret, find one highlights video per finished match so the app can play it directly.
+# Optional: with a YOUTUBE_KEY secret, link each finished match to its highlights on the beIN SPORTS (Arabic) channel.
 key = os.environ.get('YOUTUBE_KEY')
-known = {(m['utc'], m['hc'], m['ac']): m['yt'] for m in old or [] if m.get('yt')}
-searches = 0
-for m in sorted(matches, key=lambda m: m['utc'], reverse=True):
-    k = (m['utc'], m['hc'], m['ac'])
-    if k in known:
-        m['yt'] = known[k]
-    elif key and m['status'] == 'FINISHED' and searches < 8:
-        searches += 1
-        q = urllib.parse.urlencode({'part': 'snippet', 'type': 'video', 'videoEmbeddable': 'true', 'maxResults': 1,
-                                    'publishedAfter': m['utc'], 'q': 'ملخص مباراة %s و %s' % (m['home'], m['away']), 'key': key})
-        try:
-            items = json.load(urllib.request.urlopen('https://www.googleapis.com/youtube/v3/search?' + q, timeout=20))['items']
+
+def yt(path, **q):
+    q['key'] = key
+    url = 'https://www.googleapis.com/youtube/v3/%s?%s' % (path, urllib.parse.urlencode(q))
+    return json.load(urllib.request.urlopen(url, timeout=20))['items']
+
+known = {(m['utc'], m['hc'], m['ac']): m for m in old or []}
+for m in matches:
+    o = known.get((m['utc'], m['hc'], m['ac']), {})
+    for f in ('yt', 'ytt', 'ytn'):
+        if o.get('ytn') and f in o:  # only keep links found on the beIN channel
+            m[f] = o[f]
+
+now = int(dt.datetime.now(dt.timezone.utc).timestamp())
+todo = [m for m in sorted(matches, key=lambda m: m['utc'], reverse=True)
+        if m['status'] == 'FINISHED' and not m.get('yt') and m.get('ytn', 0) < 3 and now - m.get('ytt', 0) > 6 * 3600]
+if key and todo:
+    try:
+        ch = yt('channels', part='snippet', forHandle='@beINSPORTS')[0]
+        print('channel:', ch['snippet']['title'], ch['id'])
+        for m in todo[:8]:
+            q = dict(part='snippet', type='video', channelId=ch['id'], maxResults=3, publishedAfter=m['utc'],
+                     q='ملخص مباراة %s و %s' % (m['home'], m['away']))
+            items = yt('search', videoEmbeddable='true', **q)
+            m['ytt'], m['ytn'] = now, m.get('ytn', 0) + 1
+            items = [i for i in items if 'ملخص' in i['snippet']['title'] or 'أهداف' in i['snippet']['title']]
             if items:
                 m['yt'] = items[0]['id']['videoId']
-        except Exception as e:
-            print('youtube failed', e)
-            break
+            print(m['home'], '-', m['away'], '->', items[0]['snippet']['title'] if items else 'none')
+    except Exception as e:
+        print('youtube failed', e)
 
 if matches != old:
     json.dump({'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'matches': matches},
