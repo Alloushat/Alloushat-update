@@ -55,10 +55,14 @@ def yt(path, **q):
     url = 'https://www.googleapis.com/youtube/v3/%s?%s' % (path, urllib.parse.urlencode(q))
     return json.load(urllib.request.urlopen(url, timeout=20))
 
-known = {(m['utc'], m['hc'], m['ac']): m.get('bein') for m in old or []}
+known = {(m['utc'], m['hc'], m['ac']): m for m in old or []}
 for m in matches:
-    if known.get((m['utc'], m['hc'], m['ac'])):
-        m['yt'] = m['bein'] = known[(m['utc'], m['hc'], m['ac'])]
+    o = known.get((m['utc'], m['hc'], m['ac']), {})
+    if o.get('bein') and ('noembed' in o or o.get('checked')):
+        m['yt'] = m['bein'] = o['bein']
+        m['checked'] = 1
+        if o.get('noembed'):
+            m['noembed'] = True
 
 todo = [m for m in matches if m['status'] == 'FINISHED' and not m.get('yt')]
 if key and todo:
@@ -76,6 +80,12 @@ if key and todo:
         print('uploads read', len(videos), 'linked', len(found), 'of', len(todo))
         if found:
             st = yt('videos', part='status,contentDetails', id=','.join(found[:50]))['items']
+            closed = {v['id'] for v in st if not v['status']['embeddable']}
+            for m in todo:
+                if m.get('bein'):
+                    m['checked'] = 1
+                if m.get('bein') in closed:
+                    m['noembed'] = True
             print('embeddable', sum(v['status']['embeddable'] for v in st), 'of', len(st),
                   'region', [v['contentDetails'].get('regionRestriction') for v in st][:3])
     except Exception as e:
