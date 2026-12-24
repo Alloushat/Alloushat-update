@@ -47,49 +47,41 @@ except Exception:
     old = None
 
 # Optional: with a YOUTUBE_KEY secret, link each finished match to its highlights on the beIN SPORTS (Arabic) channel.
+from highlights import link
 key = os.environ.get('YOUTUBE_KEY')
 
 def yt(path, **q):
     q['key'] = key
     url = 'https://www.googleapis.com/youtube/v3/%s?%s' % (path, urllib.parse.urlencode(q))
-    return json.load(urllib.request.urlopen(url, timeout=20))['items']
+    return json.load(urllib.request.urlopen(url, timeout=20))
 
-known = {(m['utc'], m['hc'], m['ac']): m for m in old or []}
+known = {(m['utc'], m['hc'], m['ac']): m.get('bein') for m in old or []}
 for m in matches:
-    o = known.get((m['utc'], m['hc'], m['ac']), {})
-    for f in ('yt', 'ytt', 'ytn'):
-        if o.get('ytn') and f in o:  # only keep links found on the beIN channel
-            m[f] = o[f]
+    if known.get((m['utc'], m['hc'], m['ac'])):
+        m['yt'] = m['bein'] = known[(m['utc'], m['hc'], m['ac'])]
 
-now = int(dt.datetime.now(dt.timezone.utc).timestamp())
-todo = [m for m in sorted(matches, key=lambda m: m['utc'], reverse=True)
-        if m['status'] == 'FINISHED' and not m.get('yt') and m.get('ytn', 0) < 3 and now - m.get('ytt', 0) > 6 * 3600]
+todo = [m for m in matches if m['status'] == 'FINISHED' and not m.get('yt')]
 if key and todo:
     try:
-        ch = yt('channels', part='snippet', forHandle='@beINSPORTS')[0]
-        print('channel:', ch['snippet']['title'], ch['id'])
-        for m in todo[:8]:
-            q = dict(part='snippet', type='video', channelId=ch['id'], maxResults=3, publishedAfter=m['utc'],
-                     q='ملخص مباراة %s و %s' % (m['home'], m['away']))
-            items = yt('search', videoEmbeddable='true', **q)
-            m['ytt'], m['ytn'] = now, m.get('ytn', 0) + 1
-            items = [i for i in items if 'ملخص' in i['snippet']['title'] or 'أهداف' in i['snippet']['title']]
-            if items:
-                m['yt'] = items[0]['id']['videoId']
-            print(m['home'], '-', m['away'], '->', items[0]['snippet']['title'] if items else 'none')
+        playlist = yt('channels', part='contentDetails', forHandle='@beINSPORTS')['items'][0]['contentDetails']['relatedPlaylists']['uploads']
+        videos, page, oldest = [], '', min(m['utc'] for m in todo)
+        for _ in range(10):
+            r = yt('playlistItems', part='snippet', playlistId=playlist, maxResults=50, pageToken=page)
+            videos += [(i['snippet']['resourceId']['videoId'], i['snippet']['title'], i['snippet']['publishedAt']) for i in r['items']]
+            page = r.get('nextPageToken')
+            if not page or videos[-1][2] < oldest:
+                break
+        link(todo, videos)
+        found = [m['bein'] for m in todo if m.get('bein')]
+        print('uploads read', len(videos), 'linked', len(found), 'of', len(todo))
+        if found:
+            st = yt('videos', part='status,contentDetails', id=','.join(found[:50]))['items']
+            print('embeddable', sum(v['status']['embeddable'] for v in st), 'of', len(st),
+                  'region', [v['contentDetails'].get('regionRestriction') for v in st][:3])
     except Exception as e:
-        print('youtube failed', e)
+        print('youtube failed', repr(e))
 
 if matches != old:
     json.dump({'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'matches': matches},
               open('matches.json', 'w', encoding='utf-8'), ensure_ascii=False)
 # highlights enabled
-if key:
-    for h in ('@beINSPORTS', '@beINSPORTSarabic', '@beINSPORTSArabia', '@beINSPORTSMENA', '@beINSPORTSNews'):
-        try:
-            c = yt('channels', part='snippet,statistics,contentDetails', forHandle=h)[0]
-            print('DBG', h, c['id'], c['snippet']['title'], c['statistics'].get('subscriberCount'))
-            for i in yt('playlistItems', part='snippet', playlistId=c['contentDetails']['relatedPlaylists']['uploads'], maxResults=25):
-                print('DBG   ', i['snippet']['publishedAt'], i['snippet']['title'])
-        except Exception as e:
-            print('DBG', h, 'x', repr(e))

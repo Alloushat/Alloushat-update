@@ -1,7 +1,7 @@
 name: matches
 on:
   push:
-    paths: [matches.py, teams_ar.py, .github/workflows/matches.yml]
+    paths: [matches.py, highlights.py, teams_ar.py, .github/workflows/matches.yml]
   schedule:
     - cron: '7,37 * * * *'
   workflow_dispatch:
