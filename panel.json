@@ -30,8 +30,8 @@
   "notifications": [],
   "popup": {
     "on": false,
-    "title": "علوشات ستور",
-    "text": "نورتوا",
+    "title": "",
+    "text": "",
     "image": "",
     "link": ""
   },
