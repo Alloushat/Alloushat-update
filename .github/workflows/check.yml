@@ -1,0 +1,25 @@
+name: check-firebase
+on:
+  push:
+    paths: [.github/workflows/check.yml]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install -q google-auth requests
+      - run: |
+          python - <<'P'
+          import json, os
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import AuthorizedSession
+          k = os.environ.get('FIREBASE_KEY', '')
+          if not k: raise SystemExit('RESULT no secret')
+          try: i = json.loads(k)
+          except Exception: raise SystemExit('RESULT secret is not complete JSON')
+          c = service_account.Credentials.from_service_account_info(i, scopes=['https://www.googleapis.com/auth/firebase.messaging'])
+          r = AuthorizedSession(c).post('https://fcm.googleapis.com/v1/projects/%s/messages:send' % i['project_id'],
+              json={'validate_only': True, 'message': {'topic': 'all', 'data': {'title': 'x'}}})
+          print('RESULT', i['project_id'], r.status_code, r.text[:200].replace('\n', ' '))
+          P
+        env:
+          FIREBASE_KEY: ${{ secrets.FIREBASE_KEY }}
