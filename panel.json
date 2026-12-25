@@ -27,13 +27,7 @@
     "رصيد آسيا"
   ],
   "requests": {},
-  "notifications": [
-    {
-      "id": 1798204903533,
-      "title": "اهلاً مشتركين علوشات ستور",
-      "text": "نورتوا"
-    }
-  ],
+  "notifications": [],
   "popup": {
     "on": false,
     "title": "",
