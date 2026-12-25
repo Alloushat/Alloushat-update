@@ -27,13 +27,7 @@
     "رصيد آسيا"
   ],
   "requests": {},
-  "notifications": [
-    {
-      "id": 1798202670959,
-      "title": "عرض خاص",
-      "text": "لحگوا"
-    }
-  ],
+  "notifications": [],
   "popup": {
     "on": false,
     "title": "",
