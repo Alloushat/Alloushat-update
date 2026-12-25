@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "clock": {
+      "$user": { ".read": "auth != null && auth.uid == $user", ".write": "auth != null && auth.uid == $user" }
+    },
+    "public": {
+      ".read": "auth != null",
+      "$code": { ".write": "auth != null && root.child('rooms/' + $code + '/info/host').val() == auth.uid" }
+    },
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && !data.child('ban/' + auth.uid).exists()",
+        ".write": "auth != null && data.child('info/host').val() == auth.uid",
+        "info": {
+          ".write": "auth != null && !data.exists() && newData.child('host').val() == auth.uid"
+        },
+        "members": {
+          "$user": { ".write": "auth != null && auth.uid == $user && !root.child('rooms/' + $code + '/ban/' + $user).exists()" }
+        },
+        "chat": {
+          "$msg": {
+            ".write": "auth != null && !data.exists() && root.child('rooms/' + $code + '/info').exists() && newData.child('uid').val() == auth.uid && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && !root.child('rooms/' + $code + '/mute/' + auth.uid).exists()",
+            ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 300"
+          }
+        }
+      }
+    }
+  }
+}
