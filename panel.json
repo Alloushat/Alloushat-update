@@ -29,10 +29,10 @@
   "requests": {},
   "notifications": [],
   "popup": {
-    "on": true,
-    "title": "اهلاً مشتركين علوشات ستور",
-    "text": "نورتوا",
-    "image": "https://raw.githubusercontent.com/Alloushat/Alloushat-update/main/ads/1798206251530.jpg",
+    "on": false,
+    "title": "",
+    "text": "",
+    "image": "",
     "link": ""
   },
   "maintenance": {
