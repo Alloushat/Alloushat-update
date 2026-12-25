@@ -30,11 +30,10 @@
   "notifications": [],
   "popup": {
     "on": false,
-    "title": "",
-    "text": "",
+    "title": "علوشات ستور",
+    "text": "نورتوا",
     "image": "",
-    "link": "",
-    "id": 1798062785533
+    "link": ""
   },
   "maintenance": {
     "on": false,
