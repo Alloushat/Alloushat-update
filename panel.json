@@ -36,8 +36,8 @@
     "link": ""
   },
   "maintenance": {
-    "on": true,
-    "message": "التطبيق قيد الصيانة"
+    "on": false,
+    "message": ""
   },
   "ticker": {
     "on": false,
