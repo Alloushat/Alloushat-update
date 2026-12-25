@@ -47,7 +47,7 @@
     "message": ""
   },
   "ticker": {
-    "on": true,
-    "text": "تنتاتتااتتتزااتننننن"
+    "on": false,
+    "text": ""
   }
 }
