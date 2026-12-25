@@ -29,9 +29,9 @@
   "requests": {},
   "notifications": [],
   "popup": {
-    "on": true,
-    "title": "اهلاً مشتركين علوشات ستور",
-    "text": "نورتوا",
+    "on": false,
+    "title": "",
+    "text": "",
     "image": "",
     "link": ""
   },
