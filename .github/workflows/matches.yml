@@ -1,7 +1,7 @@
 name: matches
 on:
   push:
-    paths: [matches.py, highlights.py, teams_ar.py, .github/workflows/matches.yml]
+    paths: [scores.py, next_check.py, matches.py, highlights.py, teams_ar.py, .github/workflows/matches.yml]
   schedule:
     - cron: '7,37 * * * *'
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
   actions: write
 concurrency:
   group: matches
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -21,15 +21,24 @@ jobs:
           FOOTBALL_TOKEN: ${{ secrets.FOOTBALL_TOKEN }}
           YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY }}
           GH_TOKEN: ${{ github.token }}
+          FIREBASE_KEY: ${{ secrets.FIREBASE_KEY }}
         run: |
           if [ -z "$FOOTBALL_TOKEN" ]; then echo "FOOTBALL_TOKEN not set"; exit 0; fi
-          pip install -q cairosvg pillow
+          pip install -q cairosvg pillow google-auth requests
           git config user.name matches-bot
           git config user.email actions@github.com
           end=$((SECONDS+19800))
+          highlights_at=0
           while true; do
             git pull -q --rebase
-            python3 matches.py || echo "fetch failed"
+            # the scores are checked often; YouTube has a daily limit, so highlights only every 10 minutes
+            if [ $SECONDS -ge $highlights_at ]; then
+              highlights_at=$((SECONDS+600))
+              python3 matches.py || echo "fetch failed"
+            else
+              YOUTUBE_KEY= python3 matches.py || echo "fetch failed"
+            fi
+            if [ -n "$FIREBASE_KEY" ]; then python3 scores.py || echo "scores not sent"; fi
             if [ -f matches.json ] && [ -n "$(git status --porcelain matches.json crests)" ]; then
               git add matches.json
               if [ -d crests ]; then git add crests; fi
