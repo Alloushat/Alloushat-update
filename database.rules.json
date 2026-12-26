@@ -67,6 +67,12 @@
             ".write": "auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists() && !data.exists() && root.child('rooms/' + $code + '/info').exists() && newData.child('uid').val() == auth.uid && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && !root.child('rooms/' + $code + '/mute/' + auth.uid).exists()",
             ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 300"
           }
+        },
+        "voice": {
+          "$clip": {
+            ".write": "(!newData.exists() && data.child('uid').val() == auth.uid) || (auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists() && root.child('rooms/' + $code + '/info').exists() && newData.child('uid').val() == auth.uid && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && !root.child('rooms/' + $code + '/mute/' + auth.uid).exists() && !data.exists() && (root.child('rooms/' + $code + '/info/public').val() != true || root.child('rooms/' + $code + '/info/host').val() == auth.uid || root.child('rooms/' + $code + '/mic/' + auth.uid).exists()))",
+            ".validate": "newData.child('data').isString() && newData.child('data').val().length <= 120000"
+          }
         }
       }
     }
