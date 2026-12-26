@@ -40,7 +40,11 @@ a{color:var(--g)}
 <section><h2>⏩ أزرار التخطي</h2><label>تخطي المقدمة: كم ثانية يقفز</label><input id="sIn" type="number" class="ltr"><label>زر تخطي النهاية يطلع قبل الآخر بكم ثانية</label><input id="sEnd" type="number" class="ltr"><button class="save" id="sSkip">حفظ التخطي</button></section>
 <section><h2>⚽ المباريات</h2><p id="mInfo" style="margin:4px 0">—</p><small>الجدول يتحدث وحده كل نص ساعة. يحتاج مفتاح مجاني من <a href="https://www.football-data.org/client/register" target="_blank">football-data.org</a> تضيفه بالمستودع باسم <b>FOOTBALL_TOKEN</b> من <a href="https://github.com/Alloushat/Alloushat-update/settings/secrets/actions/new" target="_blank">هنا</a>.</small></section>
 <section><h2>⬆️ تحديث التطبيق</h2><label>رقم الإصدار (versionCode)</label><input id="vCode" type="number" class="ltr"><label>رابط APK</label><input id="vUrl" class="ltr"><label class="sw"><input id="vForce" type="checkbox">تحديث إجباري</label><button class="save" id="sVer">نشر التحديث</button></section>
-</fieldset></main><div id="msg"></div>
+</fieldset>
+<section><h2>🛡 السهرات والحماية</h2>
+<div id="gLogin"><label>رمز الإدارة (كلمة سر حساب admin بـ Firebase)</label><input id="gPass" type="password" class="ltr" autocomplete="current-password"><label class="sw"><input id="gKeep" type="checkbox">ابقَ داخل بهذا الجهاز</label><button class="alt" id="gIn">دخول الإدارة</button></div>
+<div id="gBox" hidden><button class="alt" id="gRefresh">🔄 تحديث</button><label>🚩 التبليغات</label><div id="gReports"></div><label>🎬 السهرات المفتوحة</label><div id="gRooms"></div><label>⛔ المحظورين</label><div id="gBans"></div></div></section>
+</main><div id="msg"></div>
 <script>
 const API='https://api.github.com/repos/Alloushat/Alloushat-update',RAW='https://raw.githubusercontent.com/Alloushat/Alloushat-update/main/';
 const DEF={hosts:['http://karaali.online:2052'],whatsapp:'',plans:[],payments:[],requests:{},notifications:[]};
@@ -88,5 +92,37 @@ on('sPlans',()=>{const bad=lines('plans').find(l=>!l.includes('='));if(bad)retur
 on('sPays',()=>save(p=>p.payments=lines('pays'),'انحفظت طرق الدفع'));
 on('sVer',async()=>{const c=Number($('vCode').value),u=$('vUrl').value.trim();if(!Number.isInteger(c)||c<1||!u.startsWith('https://'))return say('❌ تأكد من رقم الإصدار ورابط APK');
  if(!confirm('نشر التحديث '+c+' للمشتركين؟'))return;say('جاري النشر...',1);const{obj,sha}=await read('version.json');await put('version.json',enc(JSON.stringify({...obj,versionCode:c,url:u,force:$('vForce').checked},null,2)),sha);say('انتشر التحديث ✅')});
+/* watch-party moderation: signs in to Firebase as the admin account */
+const KEY='AIzaSyCwTwn_KjfmjTO02RFiHZHDkMsYwSNekxA',DB='https://alloushat-f1c04-default-rtdb.europe-west1.firebasedatabase.app/';
+let idt='',idAt=0,rft='';
+async function auth(url,body){const r=await fetch(url+'?key='+KEY,{method:'POST',body}),j=await r.json();
+ if(!r.ok){const m=j.error?.message||'';throw new Error(/PASSWORD|CREDENTIAL|EMAIL_NOT_FOUND/.test(m)?'رمز الإدارة غلط، أو الحساب بعده ما مضاف':/OPERATION_NOT_ALLOWED/.test(m)?'فعّل Email/Password بـ Firebase':m||'خطأ دخول')}
+ idt=j.idToken||j.id_token;rft=j.refreshToken||j.refresh_token;idAt=Date.now();try{$('gKeep').checked?localStorage.setItem('g',rft):localStorage.removeItem('g')}catch(e){}}
+async function db(method,path,body){if(Date.now()-idAt>3000000)await auth('https://securetoken.googleapis.com/v1/token',new URLSearchParams({grant_type:'refresh_token',refresh_token:rft}));
+ const r=await fetch(DB+path+'.json?auth='+idt,{method,cache:'no-store',body:body===undefined?undefined:JSON.stringify(body)});
+ if(!r.ok)throw new Error(r.status===401?'ما مسموح: تأكد من نشر القواعد الجديدة':'خطأ قاعدة البيانات '+r.status);return r.json()}
+const when=t=>t?new Date(t).toLocaleString('ar-IQ-u-nu-latn',{dateStyle:'short',timeStyle:'short'}):'';
+function card(box,text,buttons){const d=document.createElement('div');d.className='note';d.style.flexWrap='wrap';const s=document.createElement('span');s.textContent=text;s.style.cssText='white-space:pre-wrap;flex:1 0 100%';d.append(s);
+ for(const[label,fn]of buttons){const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{if(!confirm(label+'؟'))return;b.disabled=true;try{await fn();await guard()}catch(x){say('❌ '+x.message)}b.disabled=false};d.append(b)}$(box).append(d)}
+const none=(box,t)=>{if(!$(box).children.length){const s=document.createElement('small');s.textContent=t;$(box).append(s)}};
+const close=async code=>{await db('DELETE','public/'+code);await db('DELETE','rooms/'+code)};
+async function ban(id,nick){const s=await db('GET','seen/'+id)||{};await db('PUT','banned/'+id,{nick:s.nick||nick||'',sub:s.sub||'',dev:s.dev||'',at:Date.now()});
+ if(s.dev&&s.dev!=='unknown')await db('PUT','banned_dev/'+s.dev,true);
+ for(const[code,r]of Object.entries(await db('GET','rooms')||{}))if(r.info?.host===id)await close(code)}
+async function guard(){const[reports,rooms,bans,seen]=await Promise.all(['reports','rooms','banned','seen'].map(p=>db('GET',p)));
+ for(const b of['gReports','gRooms','gBans'])$(b).textContent='';const who=id=>seen?.[id]?.sub?'\nالمشترك: '+seen[id].sub:'';
+ for(const[id,r]of Object.entries(reports||{}).reverse()){const target=r.who||r.host,btn=[];if(target)btn.push(['حظر '+(r.who?r.nick:'صاحب السهرة'),()=>ban(target,r.who?r.nick:'')]);
+  if(rooms?.[r.code])btn.push(['سد السهرة',()=>close(r.code)]);btn.push(['تم، امسح التبليغ',()=>db('DELETE','reports/'+id)]);
+  card('gReports',r.reason+' — على: '+r.nick+who(target)+'\nالمبلّغ: '+r.byNick+' • '+r.title+' ('+r.code+') • '+when(r.at)+(r.text?'\n—\n'+r.text:''),btn)}
+ for(const[code,r]of Object.entries(rooms||{})){const i=r.info||{},members=Object.entries(r.members||{});
+  const chat=Object.values(r.chat||{}).slice(-6).map(c=>c.nick+': '+c.text).join('\n');
+  card('gRooms',(i.public?'🌍 عامة':'🔒 خاصة')+' • '+(i.title||'')+' ('+code+')\nصاحبها: '+(i.name||'')+who(i.host)+' • '+when(i.at)+'\nالموجودين: '+(members.map(m=>m[1].nick).join('، ')||'ماحد')+(chat?'\n—\n'+chat:''),
+   [['سد السهرة',()=>close(code)],...members.map(([id,m])=>['حظر '+m.nick,()=>ban(id,m.nick)])])}
+ for(const[id,b]of Object.entries(bans||{}))card('gBans',b.nick+(b.sub?' • المشترك: '+b.sub:'')+' • '+when(b.at),[['رفع الحظر',async()=>{await db('DELETE','banned/'+id);if(b.dev&&b.dev!=='unknown')await db('DELETE','banned_dev/'+b.dev)}]]);
+ none('gReports','ماكو تبليغات');none('gRooms','ماكو سهرات هسه');none('gBans','ماكو أحد محظور')}
+const inside=async()=>{await guard();$('gLogin').hidden=true;$('gBox').hidden=false;say('دخلت لإدارة السهرات ✅')};
+on('gIn',async()=>{await auth('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword',JSON.stringify({email:'admin@alloushat.app',password:$('gPass').value,returnSecureToken:true}));$('gPass').value='';await inside()});
+on('gRefresh',async()=>{await guard();say('تحدّثت ✅')});
+try{rft=localStorage.getItem('g')||'';if(rft){$('gKeep').checked=true;inside().catch(x=>say('❌ '+x.message))}}catch(e){}
 try{const t=localStorage.getItem('t');if(t){$('token').value=t;$('keep').checked=true}}catch(e){}
 </script></body></html>

@@ -1,33 +1,70 @@
 {
   "rules": {
     "clock": {
-      "$user": { ".read": "auth != null && auth.uid == $user", ".write": "auth != null && auth.uid == $user" }
+      "$user": {
+        ".read": "auth != null && auth.uid == $user",
+        ".write": "auth != null && auth.uid == $user"
+      }
+    },
+    "seen": {
+      ".read": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      "$user": {
+        ".write": "auth != null && auth.uid == $user && newData.exists() && (!data.exists() || data.child('dev').val() == newData.child('dev').val())",
+        ".validate": "newData.child('dev').isString() && newData.child('dev').val().length <= 40 && newData.child('nick').val().length <= 16 && newData.child('sub').val().length <= 80"
+      }
+    },
+    "banned": {
+      ".read": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      ".write": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      "$user": {
+        ".read": "auth != null && auth.uid == $user"
+      }
+    },
+    "banned_dev": {
+      ".read": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      ".write": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      "$dev": {
+        ".read": "auth != null"
+      }
+    },
+    "reports": {
+      ".read": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      ".write": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      "$id": {
+        ".write": "!data.exists() && newData.child('by').val() == auth.uid && auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists()",
+        ".validate": "newData.hasChildren(['by', 'code', 'at']) && newData.child('text').val().length <= 1500"
+      }
     },
     "public": {
       ".read": "auth != null",
-      "$code": { ".write": "auth != null && root.child('rooms/' + $code + '/info/host').val() == auth.uid" }
+      "$code": {
+        ".write": "(auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password') || (auth != null && root.child('rooms/' + $code + '/info/host').val() == auth.uid)"
+      }
     },
     "rooms": {
+      ".read": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
       "$code": {
-        ".read": "auth != null && !data.child('ban/' + auth.uid).exists()",
-        ".write": "auth != null && data.child('info/host').val() == auth.uid",
+        ".read": "auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists() && !data.child('ban/' + auth.uid).exists()",
+        ".write": "(auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password') || (auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists() && data.child('info/host').val() == auth.uid)",
         "info": {
-          ".write": "auth != null && !data.exists() && newData.child('host').val() == auth.uid"
+          ".write": "auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists() && !data.exists() && newData.child('host').val() == auth.uid"
         },
         "members": {
-          "$user": { ".write": "auth != null && auth.uid == $user && !root.child('rooms/' + $code + '/ban/' + $user).exists()" }
+          "$user": {
+            ".write": "auth != null && auth.uid == $user && (!newData.exists() || (auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists() && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && root.child('rooms/' + $code + '/info').exists()))"
+          }
         },
         "pred": {
           "$match": {
             "$user": {
-              ".write": "auth != null && auth.uid == $user && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && root.child('rooms/' + $code + '/match/id').val() == $match && now < root.child('rooms/' + $code + '/match/lock').val()",
+              ".write": "auth != null && auth.uid == $user && auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists() && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && root.child('rooms/' + $code + '/match/id').val() == $match && now < root.child('rooms/' + $code + '/match/lock').val()",
               ".validate": "newData.hasChildren(['nick', 'h', 'a']) && newData.child('h').isNumber() && newData.child('a').isNumber()"
             }
           }
         },
         "chat": {
           "$msg": {
-            ".write": "auth != null && !data.exists() && root.child('rooms/' + $code + '/info').exists() && newData.child('uid').val() == auth.uid && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && !root.child('rooms/' + $code + '/mute/' + auth.uid).exists()",
+            ".write": "auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists() && !data.exists() && root.child('rooms/' + $code + '/info').exists() && newData.child('uid').val() == auth.uid && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && !root.child('rooms/' + $code + '/mute/' + auth.uid).exists()",
             ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 300"
           }
         }
