@@ -40,7 +40,8 @@ matches = [{'utc': m['utcDate'], 'comp': NAMES.get(m['competition']['code'], m['
             'hc': crest(m['homeTeam']), 'ac': crest(m['awayTeam']),
             'hs': m['score']['fullTime']['home'], 'as': m['score']['fullTime']['away']} for m in found.values()]
 order = list(NAMES.values())
-matches.sort(key=lambda m: (order.index(m['comp']) if m['comp'] in order else 99, m['utc']))
+# full tie-break: matches at the same hour must not swap places between runs (that looked like a change)
+matches.sort(key=lambda m: (order.index(m['comp']) if m['comp'] in order else 99, m['utc'], str(m['home']), str(m['away'])))
 try:
     old = json.load(open('matches.json', encoding='utf-8'))['matches']
 except Exception:
@@ -92,13 +93,6 @@ if key and todo:
         print('youtube failed', repr(e))
 
 if matches != old:
-    # only rewrite when a match really changed: every commit restarts the website build (GitHub Pages),
-    # and commits every few seconds meant the panel settings never got published
-    try:
-        same = json.load(open('matches.json', encoding='utf-8'))['matches'] == json.loads(json.dumps(matches))
-    except Exception:
-        same = False
-    if not same:
-        json.dump({'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'matches': matches},
-                  open('matches.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    json.dump({'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'matches': matches},
+              open('matches.json', 'w', encoding='utf-8'), ensure_ascii=False)
 # highlights enabled
