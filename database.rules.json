@@ -17,6 +17,14 @@
         "members": {
           "$user": { ".write": "auth != null && auth.uid == $user && !root.child('rooms/' + $code + '/ban/' + $user).exists()" }
         },
+        "pred": {
+          "$match": {
+            "$user": {
+              ".write": "auth != null && auth.uid == $user && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && root.child('rooms/' + $code + '/match/id').val() == $match && now < root.child('rooms/' + $code + '/match/lock').val()",
+              ".validate": "newData.hasChildren(['nick', 'h', 'a']) && newData.child('h').isNumber() && newData.child('a').isNumber()"
+            }
+          }
+        },
         "chat": {
           "$msg": {
             ".write": "auth != null && !data.exists() && root.child('rooms/' + $code + '/info').exists() && newData.child('uid').val() == auth.uid && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && !root.child('rooms/' + $code + '/mute/' + auth.uid).exists()",
