@@ -7,27 +7,42 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
+concurrency:
+  group: matches
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: fetch matches
+      - name: fetch matches, and keep following them on match days
         env:
           FOOTBALL_TOKEN: ${{ secrets.FOOTBALL_TOKEN }}
           YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$FOOTBALL_TOKEN" ]; then echo "FOOTBALL_TOKEN not set"; exit 0; fi
           pip install -q cairosvg pillow
-          python3 matches.py
-      - name: save
-        run: |
-          if [ -f matches.json ] && [ -n "$(git status --porcelain matches.json crests)" ]; then
-            git config user.name matches-bot
-            git config user.email actions@github.com
-            git add matches.json
-            if [ -d crests ]; then git add crests; fi
-            git commit -m "update matches"
-            git pull --rebase
-            git push
-          fi
+          git config user.name matches-bot
+          git config user.email actions@github.com
+          end=$((SECONDS+19800))
+          while true; do
+            git pull -q --rebase
+            python3 matches.py || echo "fetch failed"
+            if [ -f matches.json ] && [ -n "$(git status --porcelain matches.json crests)" ]; then
+              git add matches.json
+              if [ -d crests ]; then git add crests; fi
+              git commit -qm "update matches"
+              git pull -q --rebase && git push -q
+            fi
+            # GitHub's timer often skips hours, so this run waits for the next match by itself
+            wait=$(python3 next_check.py)
+            if [ -z "$wait" ]; then break; fi
+            if [ $((SECONDS+wait)) -gt $end ]; then
+              if [ $SECONDS -lt $end ]; then sleep $((end-SECONDS)); fi
+              gh workflow run matches.yml
+              break
+            fi
+            sleep "$wait"
+          done
