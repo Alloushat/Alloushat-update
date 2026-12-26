@@ -92,6 +92,13 @@ if key and todo:
         print('youtube failed', repr(e))
 
 if matches != old:
-    json.dump({'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'matches': matches},
-              open('matches.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    # only rewrite when a match really changed: every commit restarts the website build (GitHub Pages),
+    # and commits every few seconds meant the panel settings never got published
+    try:
+        same = json.load(open('matches.json', encoding='utf-8'))['matches'] == json.loads(json.dumps(matches))
+    except Exception:
+        same = False
+    if not same:
+        json.dump({'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'matches': matches},
+                  open('matches.json', 'w', encoding='utf-8'), ensure_ascii=False)
 # highlights enabled

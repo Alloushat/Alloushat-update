@@ -29,8 +29,9 @@ jobs:
           git config user.email actions@github.com
           end=$((SECONDS+19800))
           highlights_at=0
+          commit_at=0
           while true; do
-            git pull -q --rebase
+            git pull -q --rebase --autostash
             # the scores are checked often; YouTube has a daily limit, so highlights only every 10 minutes
             if [ $SECONDS -ge $highlights_at ]; then
               highlights_at=$((SECONDS+600))
@@ -39,7 +40,9 @@ jobs:
               YOUTUBE_KEY= python3 matches.py || echo "fetch failed"
             fi
             if [ -n "$FIREBASE_KEY" ]; then python3 scores.py || echo "scores not sent"; fi
-            if [ -f matches.json ] && [ -n "$(git status --porcelain matches.json crests)" ]; then
+            # at most one commit every 3 minutes, so the website build has time to finish
+            if [ $SECONDS -ge $commit_at ] && [ -f matches.json ] && [ -n "$(git status --porcelain matches.json crests)" ]; then
+              commit_at=$((SECONDS+180))
               git add matches.json
               if [ -d crests ]; then git add crests; fi
               git commit -qm "update matches"
