@@ -1,0 +1,45 @@
+name: check-rooms
+on:
+  push:
+    paths: [.github/workflows/check.yml]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'P'
+          import json, urllib.request, urllib.error
+          KEY='AIzaSyCwTwn_KjfmjTO02RFiHZHDkMsYwSNekxA'
+          DB='https://alloushat-f1c04-default-rtdb.europe-west1.firebasedatabase.app'
+          H={'Content-Type':'application/json','X-Android-Package':'com.alloushat.iptv','X-Android-Cert':'01E76CE7FFA7FFD3CEA74F670B454EA0F30D5E81'}
+          def req(m,u,b=None):
+              r=urllib.request.Request(u,None if b is None else json.dumps(b).encode(),H,method=m)
+              try:
+                  with urllib.request.urlopen(r,timeout=20) as x: return x.status,json.loads(x.read() or 'null')
+              except urllib.error.HTTPError as e: return e.code,e.read().decode()[:160]
+          def user():
+              s,j=req('POST','https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+KEY,{'returnSecureToken':True})
+              if s!=200: print('RESULT signin',s,j.replace('\n',' ')); raise SystemExit
+              return j['idToken'],j['localId']
+          a,au=user(); b,bu=user()
+          def t(label,want,m,path,tok,body=None):
+              s,j=req(m,'%s/%s.json?auth=%s'%(DB,path,tok),body)
+              print('RESULT',label,'ok' if (s==200)==want else 'WRONG %s %s'%(s,str(j)[:100].replace('\n',' ')))
+          R='rooms/000001'
+          t('clock',True,'PUT','clock/'+au,a,{'.sv':'timestamp'})
+          t('create',True,'PUT',R+'/info',a,{'host':au,'name':'t','title':'t','file':'1.mp4','at':{'.sv':'timestamp'}})
+          t('public-add',True,'PUT','public/000001',a,{'name':'t','title':'t','at':1})
+          t('list',True,'GET','public',b)
+          t('guest-read',True,'GET',R,b)
+          t('member',True,'PUT',R+'/members/'+bu,b,{'nick':'g'})
+          t('chat',True,'POST',R+'/chat',b,{'uid':bu,'nick':'g','text':'hi','at':{'.sv':'timestamp'}})
+          t('host-state',True,'PUT',R+'/state',a,{'playing':True,'pos':1,'at':1})
+          t('guest-state-blocked',False,'PUT',R+'/state',b,{'playing':False,'pos':1,'at':1})
+          t('mute',True,'PUT',R+'/mute/'+bu,a,True)
+          t('muted-blocked',False,'POST',R+'/chat',b,{'uid':bu,'nick':'g','text':'x','at':1})
+          t('ban',True,'PUT',R+'/ban/'+bu,a,True)
+          t('banned-blocked',False,'GET',R,b)
+          t('public-del',True,'DELETE','public/000001',a)
+          t('room-del',True,'DELETE',R,a)
+          for tok in (a,b): req('POST','https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+KEY,{'idToken':tok})
+          P
