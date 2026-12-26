@@ -11,3 +11,4 @@ for m in json.load(open('matches.json', encoding='utf-8'))['matches']:
         waits.append(25 if left < 900 else int(left - 600))
 if waits:
     print(max(25, min(waits)))
+# waits between 25 seconds and several hours
