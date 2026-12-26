@@ -39,11 +39,12 @@ a{color:var(--g)}
 <label>طرق الدفع: سطر لكل طريقة</label><textarea id="pays" rows="3"></textarea><button class="save" id="sPays">حفظ طرق الدفع</button></section>
 <section><h2>⏩ أزرار التخطي</h2><label>تخطي المقدمة: كم ثانية يقفز</label><input id="sIn" type="number" class="ltr"><label>زر تخطي النهاية يطلع قبل الآخر بكم ثانية</label><input id="sEnd" type="number" class="ltr"><button class="save" id="sSkip">حفظ التخطي</button></section>
 <section><h2>⚽ المباريات</h2><p id="mInfo" style="margin:4px 0">—</p><small>الجدول يتحدث وحده كل نص ساعة. يحتاج مفتاح مجاني من <a href="https://www.football-data.org/client/register" target="_blank">football-data.org</a> تضيفه بالمستودع باسم <b>FOOTBALL_TOKEN</b> من <a href="https://github.com/Alloushat/Alloushat-update/settings/secrets/actions/new" target="_blank">هنا</a>.</small></section>
+<section><h2>💡 البحث بالقصة</h2><label>رابط خدمة الذكاء (Worker)</label><input id="story" class="ltr" placeholder="https://....workers.dev"><small>خليه فارغ حتى توقف البحث بالقصة.</small><button class="save" id="sStory">حفظ الرابط</button></section>
 <section><h2>⬆️ تحديث التطبيق</h2><label>رقم الإصدار (versionCode)</label><input id="vCode" type="number" class="ltr"><label>رابط APK</label><input id="vUrl" class="ltr"><label class="sw"><input id="vForce" type="checkbox">تحديث إجباري</label><button class="save" id="sVer">نشر التحديث</button></section>
 </fieldset>
 <section><h2>🛡 السهرات والحماية</h2>
 <div id="gLogin"><label>رمز الإدارة (كلمة سر حساب admin بـ Firebase)</label><input id="gPass" type="password" class="ltr" autocomplete="current-password"><label class="sw"><input id="gKeep" type="checkbox">ابقَ داخل بهذا الجهاز</label><button class="alt" id="gIn">دخول الإدارة</button></div>
-<div id="gBox" hidden><button class="alt" id="gRefresh">🔄 تحديث</button><label>🚩 التبليغات</label><div id="gReports"></div><label>🎬 السهرات المفتوحة</label><div id="gRooms"></div><label>⛔ المحظورين</label><div id="gBans"></div></div></section>
+<div id="gBox" hidden><button class="alt" id="gRefresh">🔄 تحديث</button><label>📥 طلبات المشتركين</label><div id="gAsks"></div><label>🚩 التبليغات</label><div id="gReports"></div><label>🎬 السهرات المفتوحة</label><div id="gRooms"></div><label>⛔ المحظورين</label><div id="gBans"></div></div></section>
 </main><div id="msg"></div>
 <script>
 const API='https://api.github.com/repos/Alloushat/Alloushat-update',RAW='https://raw.githubusercontent.com/Alloushat/Alloushat-update/main/';
@@ -68,7 +69,7 @@ on('load',async()=>{say('جاري التحميل...',1);const repo=await gh('');
  const a=cur.popup||{},m=cur.maintenance||{},t=cur.ticker||{};
  $('tOn').checked=!!t.on;$('tText').value=t.text||'';$('pOn').checked=!!a.on;$('pTitle').value=a.title||'';$('pText').value=a.text||'';$('pLink').value=a.link||'';showImage(a.image||'');
  $('hosts').value=cur.hosts.join('\n');$('mOn').checked=!!m.on;$('mText').value=m.message||'';
- $('wa').value=cur.whatsapp;$('plans').value=cur.plans.map(x=>x.name+' = '+x.price).join('\n');$('pays').value=cur.payments.join('\n');
+ $('story').value=cur.story_url||'';$('wa').value=cur.whatsapp;$('plans').value=cur.plans.map(x=>x.name+' = '+x.price).join('\n');$('pays').value=cur.payments.join('\n');
  $('sIn').value=cur.skip?.intro||90;$('sEnd').value=cur.skip?.end||150;
  $('vCode').value=v.versionCode||'';$('vUrl').value=v.url||'';$('vForce').checked=!!v.force;drawNotes();
  const mt=(await read('matches.json')).obj;$('mInfo').textContent=mt?'آخر تحديث: '+new Date(mt.updated).toLocaleString('ar-IQ')+' • عدد المباريات: '+mt.matches.length:'⚠️ بعد ماكو جدول، ضيف المفتاح';
@@ -86,6 +87,7 @@ on('sHosts',()=>{const h=lines('hosts').map(x=>x.replace(/\/+$/,''));if(!h.lengt
  if(!confirm('تغيير السيرفر يأثر على كل المشتركين، متأكد؟'))return;return save(p=>p.hosts=h,'انحفظ السيرفر')});
 on('sMaint',()=>{if($('mOn').checked&&!confirm('راح يتوقف التطبيق عند كل المشتركين، متأكد؟'))return;return save(p=>p.maintenance={on:$('mOn').checked,message:$('mText').value.trim()},'انحفظت الصيانة')});
 on('sSkip',()=>{const intro=Number($('sIn').value),end=Number($('sEnd').value);if(!(intro>0&&end>0))return say('❌ اكتب أرقام صحيحة');return save(p=>p.skip={intro,end},'انحفظ التخطي')});
+on('sStory',()=>{const u=$('story').value.trim();if(u&&!u.startsWith('https://'))return say('❌ الرابط لازم يبدي بـ https://');return save(p=>p.story_url=u,'انحفظ الرابط')});
 on('sWa',()=>save(p=>p.whatsapp=$('wa').value.trim(),'انحفظ الرقم'));
 on('sPlans',()=>{const bad=lines('plans').find(l=>!l.includes('='));if(bad)return say('❌ هاي الباقة بدون = : '+bad);
  return save(p=>p.plans=lines('plans').map(l=>{const i=l.indexOf('=');return{name:l.slice(0,i).trim(),price:l.slice(i+1).trim()}}),'انحفظت الباقات')});
@@ -110,6 +112,9 @@ async function ban(id,nick){const s=await db('GET','seen/'+id)||{};await db('PUT
  if(s.dev&&s.dev!=='unknown')await db('PUT','banned_dev/'+s.dev,true);
  for(const[code,r]of Object.entries(await db('GET','rooms')||{}))if(r.info?.host===id)await close(code)}
 async function guard(){const[reports,rooms,bans,seen]=await Promise.all(['reports','rooms','banned','seen'].map(p=>db('GET',p)));
+ const asks=await db('GET','requests').catch(()=>null);$('gAsks').textContent='';
+ for(const[id,q]of Object.entries(asks||{}).sort((a,b)=>b[1].at-a[1].at))card('gAsks','🎬 '+q.text+'\nالمشترك: '+(q.sub||'غير معروف')+' • '+when(q.at),[['تم',()=>db('DELETE','requests/'+id)]]);
+ none('gAsks','ماكو طلبات');
  for(const b of['gReports','gRooms','gBans'])$(b).textContent='';const who=id=>seen?.[id]?.sub?'\nالمشترك: '+seen[id].sub:'';
  for(const[id,r]of Object.entries(reports||{}).reverse()){const target=r.who||r.host,btn=[];if(target)btn.push(['حظر '+(r.who?r.nick:'صاحب السهرة'),()=>ban(target,r.who?r.nick:'')]);
   if(rooms?.[r.code])btn.push(['سد السهرة',()=>close(r.code)]);btn.push(['تم، امسح التبليغ',()=>db('DELETE','reports/'+id)]);

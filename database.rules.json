@@ -78,6 +78,14 @@
     },
     "scores": {
       ".read": true
+    },
+    "requests": {
+      ".read": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      ".write": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists() && newData.child('uid').val() == auth.uid && !root.child('banned/' + auth.uid).exists()",
+        ".validate": "newData.hasChildren(['uid','text','at']) && newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 100 && newData.child('sub').val().length <= 80"
+      }
     }
   }
 }
