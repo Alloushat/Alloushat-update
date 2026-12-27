@@ -28,7 +28,7 @@ a{color:var(--g)}
 <fieldset id="all" disabled style="border:0;padding:0;margin:0;min-width:0">
 <section><h2>🔔 إرسال إشعار</h2><label>العنوان</label><input id="nTitle"><label>نص الإشعار</label><textarea id="nText" rows="3"></textarea>
 <button class="save" id="sNote">إرسال الإشعار</button><small>يطلع على الجرس داخل التطبيق، ويوصل لإشعارات الموبايل خلال ربع ساعة تقريباً إذا التطبيق مسدود.</small><div id="notes"></div></section>
-<section><h2>📣 شريط الأخبار</h2><label class="sw"><input id="tOn" type="checkbox">مفعّل</label><label>نص الشريط</label><textarea id="tText" rows="3"></textarea><button class="save" id="sTicker">حفظ الشريط</button></section>
+<section><h2>📣 الشريط السفلي</h2><label class="sw"><input id="tOn" type="checkbox">مفعّل</label><label>الكلمة اللي بطرف الشريط</label><input id="tLabel" placeholder="تعليمات"><label>نص الشريط: كل موضوع بسطر (يطلع شعار البرنامج بين المواضيع)</label><textarea id="tText" rows="5"></textarea><button class="save" id="sTicker">حفظ الشريط</button></section>
 <section><h2>🖼 الإعلان المنبثق</h2><label class="sw"><input id="pOn" type="checkbox">مفعّل</label><label>العنوان</label><input id="pTitle"><label>النص</label><textarea id="pText" rows="2"></textarea>
 <label class="btn alt" for="file">📷 اختار صورة</label><input id="file" type="file" accept="image/*" hidden><img id="prev" alt=""><button id="noImg" style="background:#3a1a60;color:#fff">حذف الصورة</button>
 <label>رابط عند الضغط (اختياري)</label><input id="pLink" class="ltr"><button class="save" id="sPop">حفظ الإعلان</button></section>
@@ -68,7 +68,7 @@ function drawNotes(){const box=$('notes');box.textContent='';[...cur.notificatio
 on('load',async()=>{say('جاري التحميل...',1);const repo=await gh('');if(!repo.ok)throw fail(repo.status);
  cur={...DEF,...(await read('panel.json')).obj};const v=(await read('version.json')).obj||{};
  const a=cur.popup||{},m=cur.maintenance||{},t=cur.ticker||{};
- $('tOn').checked=!!t.on;$('tText').value=t.text||'';$('pOn').checked=!!a.on;$('pTitle').value=a.title||'';$('pText').value=a.text||'';$('pLink').value=a.link||'';showImage(a.image||'');
+ $('tOn').checked=!!t.on;$('tText').value=t.text||'';$('tLabel').value=t.label||'تعليمات';$('pOn').checked=!!a.on;$('pTitle').value=a.title||'';$('pText').value=a.text||'';$('pLink').value=a.link||'';showImage(a.image||'');
  $('hosts').value=cur.hosts.join('\n');$('mOn').checked=!!m.on;$('mText').value=m.message||'';
  $('story').value=cur.story_url||'';$('wa').value=cur.whatsapp;$('shA').value=cur.share_android;$('shI').value=cur.share_ios;$('shC').value=cur.share_code;$('plans').value=cur.plans.map(x=>x.name+' = '+x.price).join('\n');$('pays').value=cur.payments.join('\n');
  $('sIn').value=cur.skip?.intro||90;$('sEnd').value=cur.skip?.end||150;
@@ -78,7 +78,7 @@ on('load',async()=>{say('جاري التحميل...',1);const repo=await gh('');
  $('all').disabled=false;say('تم الدخول ✅')});
 on('sNote',async()=>{const title=$('nTitle').value.trim(),text=$('nText').value.trim();if(!title||!text)return say('❌ اكتب العنوان والنص');
  if(!confirm('إرسال الإشعار لكل المشتركين؟'))return;await save(p=>p.notifications=[...p.notifications,{id:Date.now(),title,text}].slice(-30),'انرسل الإشعار');$('nTitle').value=$('nText').value='';drawNotes()});
-on('sTicker',()=>save(p=>p.ticker={on:$('tOn').checked,text:$('tText').value.trim()},'انحفظ الشريط'));
+on('sTicker',()=>save(p=>p.ticker={on:$('tOn').checked,text:$('tText').value.trim(),label:$('tLabel').value.trim()},'انحفظ الشريط'));
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;say('جاري رفع الصورة...',1);
  try{const bm=await createImageBitmap(f),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=bm.width*k;c.height=bm.height*k;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
  const name='ads/'+Date.now()+'.jpg';await put(name,c.toDataURL('image/jpeg',.85).split(',')[1]);showImage(RAW+name);say('انرفعت الصورة ✅ اضغط حفظ الإعلان')}catch(x){say('❌ '+x.message)}e.target.value=''};
