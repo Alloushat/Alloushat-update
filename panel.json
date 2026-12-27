@@ -43,8 +43,8 @@
     "message": ""
   },
   "ticker": {
-    "on": false,
-    "text": ""
+    "on": true,
+    "text": "علي\nعلي"
   },
   "story_url": "https://alloushat-story.altayym729.workers.dev"
 }
