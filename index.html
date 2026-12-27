@@ -37,6 +37,7 @@ a{color:var(--g)}
 <section><h2>💎 الاشتراكات</h2><label>رقم الواتساب</label><input id="wa" class="ltr" inputmode="numeric"><button class="save" id="sWa">حفظ الرقم</button>
 <label>الباقات: سطر لكل باقة (الاسم = السعر)</label><textarea id="plans" rows="4"></textarea><button class="save" id="sPlans">حفظ الباقات</button>
 <label>طرق الدفع: سطر لكل طريقة</label><textarea id="pays" rows="3"></textarea><button class="save" id="sPays">حفظ طرق الدفع</button></section>
+<section><h2>↗ مشاركة الأفلام والمسلسلات</h2><small>هاي تنضاف لنص المشاركة. الخانة الفارغة ما يطلع سطرها.</small><label>رابط تحميل الأندرويد</label><input id="shA" class="ltr"><label>رابط تحميل الآيفون</label><input id="shI" class="ltr"><label>كود داونلودر للشاشات</label><input id="shC" class="ltr" inputmode="numeric"><button class="save" id="sShare">حفظ المشاركة</button></section>
 <section><h2>⏩ أزرار التخطي</h2><label>تخطي المقدمة: كم ثانية يقفز</label><input id="sIn" type="number" class="ltr"><label>زر تخطي النهاية يطلع قبل الآخر بكم ثانية</label><input id="sEnd" type="number" class="ltr"><button class="save" id="sSkip">حفظ التخطي</button></section>
 <section><h2>⚽ المباريات</h2><p id="mInfo" style="margin:4px 0">—</p><small>الجدول يتحدث وحده كل نص ساعة. يحتاج مفتاح مجاني من <a href="https://www.football-data.org/client/register" target="_blank">football-data.org</a> تضيفه بالمستودع باسم <b>FOOTBALL_TOKEN</b> من <a href="https://github.com/Alloushat/Alloushat-update/settings/secrets/actions/new" target="_blank">هنا</a>.</small></section>
 <section><h2>💡 البحث بالقصة</h2><label>رابط خدمة الذكاء (Worker)</label><input id="story" class="ltr" placeholder="https://....workers.dev"><small>خليه فارغ حتى توقف البحث بالقصة.</small><button class="save" id="sStory">حفظ الرابط</button></section>
@@ -48,7 +49,7 @@ a{color:var(--g)}
 </main><div id="msg"></div>
 <script>
 const API='https://api.github.com/repos/Alloushat/Alloushat-update',RAW='https://raw.githubusercontent.com/Alloushat/Alloushat-update/main/';
-const DEF={hosts:['http://karaali.online:2052'],whatsapp:'',plans:[],payments:[],requests:{},notifications:[]};
+const DEF={hosts:['http://karaali.online:2052'],whatsapp:'',plans:[],payments:[],requests:{},notifications:[],share_android:'https://github.com/Alloushat/Alloushat-Store/releases/download/V9/Alloushat-v9.apk',share_ios:'',share_code:'5800927'};
 const $=id=>document.getElementById(id);let cur={...DEF},image='',timer;
 const say=(t,keep)=>{clearTimeout(timer);$('msg').textContent=t;if(!keep)timer=setTimeout(()=>$('msg').textContent='',5000)};
 const enc=s=>btoa(Array.from(new TextEncoder().encode(s),c=>String.fromCharCode(c)).join(''));
@@ -69,7 +70,7 @@ on('load',async()=>{say('جاري التحميل...',1);const repo=await gh('');
  const a=cur.popup||{},m=cur.maintenance||{},t=cur.ticker||{};
  $('tOn').checked=!!t.on;$('tText').value=t.text||'';$('pOn').checked=!!a.on;$('pTitle').value=a.title||'';$('pText').value=a.text||'';$('pLink').value=a.link||'';showImage(a.image||'');
  $('hosts').value=cur.hosts.join('\n');$('mOn').checked=!!m.on;$('mText').value=m.message||'';
- $('story').value=cur.story_url||'';$('wa').value=cur.whatsapp;$('plans').value=cur.plans.map(x=>x.name+' = '+x.price).join('\n');$('pays').value=cur.payments.join('\n');
+ $('story').value=cur.story_url||'';$('wa').value=cur.whatsapp;$('shA').value=cur.share_android;$('shI').value=cur.share_ios;$('shC').value=cur.share_code;$('plans').value=cur.plans.map(x=>x.name+' = '+x.price).join('\n');$('pays').value=cur.payments.join('\n');
  $('sIn').value=cur.skip?.intro||90;$('sEnd').value=cur.skip?.end||150;
  $('vCode').value=v.versionCode||'';$('vUrl').value=v.url||'';$('vForce').checked=!!v.force;drawNotes();
  const mt=(await read('matches.json')).obj;$('mInfo').textContent=mt?'آخر تحديث: '+new Date(mt.updated).toLocaleString('ar-IQ')+' • عدد المباريات: '+mt.matches.length:'⚠️ بعد ماكو جدول، ضيف المفتاح';
@@ -88,6 +89,7 @@ on('sHosts',()=>{const h=lines('hosts').map(x=>x.replace(/\/+$/,''));if(!h.lengt
 on('sMaint',()=>{if($('mOn').checked&&!confirm('راح يتوقف التطبيق عند كل المشتركين، متأكد؟'))return;return save(p=>p.maintenance={on:$('mOn').checked,message:$('mText').value.trim()},'انحفظت الصيانة')});
 on('sSkip',()=>{const intro=Number($('sIn').value),end=Number($('sEnd').value);if(!(intro>0&&end>0))return say('❌ اكتب أرقام صحيحة');return save(p=>p.skip={intro,end},'انحفظ التخطي')});
 on('sStory',()=>{const u=$('story').value.trim();if(u&&!u.startsWith('https://'))return say('❌ الرابط لازم يبدي بـ https://');return save(p=>p.story_url=u,'انحفظ الرابط')});
+on('sShare',()=>save(p=>{p.share_android=$('shA').value.trim();p.share_ios=$('shI').value.trim();p.share_code=$('shC').value.trim()},'انحفظت المشاركة'));
 on('sWa',()=>save(p=>p.whatsapp=$('wa').value.trim(),'انحفظ الرقم'));
 on('sPlans',()=>{const bad=lines('plans').find(l=>!l.includes('='));if(bad)return say('❌ هاي الباقة بدون = : '+bad);
  return save(p=>p.plans=lines('plans').map(l=>{const i=l.indexOf('=');return{name:l.slice(0,i).trim(),price:l.slice(i+1).trim()}}),'انحفظت الباقات')});
