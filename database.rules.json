@@ -68,12 +68,23 @@
             ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 300"
           }
         },
-        "voice": {
-          "$clip": {
-            ".write": "(!newData.exists() && data.child('uid').val() == auth.uid) || (auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists() && root.child('rooms/' + $code + '/info').exists() && newData.child('uid').val() == auth.uid && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && !root.child('rooms/' + $code + '/mute/' + auth.uid).exists() && !data.exists() && (root.child('rooms/' + $code + '/info/public').val() != true || root.child('rooms/' + $code + '/info/host').val() == auth.uid || root.child('rooms/' + $code + '/mic/' + auth.uid).exists()))",
-            ".validate": "newData.child('data').isString() && newData.child('data').val().length <= 120000"
+        "rtc": {
+          "$pair": {
+            ".write": "(!newData.exists() && data.child('from').val() == auth.uid) || (auth != null && !root.child('banned/' + auth.uid).exists() && root.child('seen/' + auth.uid + '/dev').exists() && !root.child('banned_dev/' + root.child('seen/' + auth.uid + '/dev').val()).exists() && root.child('rooms/' + $code + '/info').exists() && !root.child('rooms/' + $code + '/ban/' + auth.uid).exists() && newData.child('from').val() == auth.uid && $pair == auth.uid + '_' + newData.child('to').val())",
+            ".validate": "newData.hasChildren(['from', 'to', 'type', 'sdp']) && newData.child('sdp').isString() && newData.child('sdp').val().length <= 20000"
           }
         }
+      }
+    },
+    "scores": {
+      ".read": true
+    },
+    "requests": {
+      ".read": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      ".write": "auth != null && auth.token.email == 'admin@alloushat.app' && auth.token.firebase.sign_in_provider == 'password'",
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists() && newData.child('uid').val() == auth.uid && !root.child('banned/' + auth.uid).exists()",
+        ".validate": "newData.hasChildren(['uid','text','at']) && newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 100 && newData.child('sub').val().length <= 80"
       }
     }
   }
