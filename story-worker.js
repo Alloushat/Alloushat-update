@@ -1,5 +1,6 @@
-// خدمة "البحث بالقصة": تستلم قصة من التطبيق وترجع أسماء أفلام ومسلسلات مقترحة.
-// تنلصق في Cloudflare Workers. المفتاح ينحفظ هناك كـ Secret باسم GEMINI_KEY، مو هنا.
+// خدمة علوشات ستور: "البحث بالقصة"، ومعلومات الوسيط لمكالمة السهرة.
+// تنلصق في Cloudflare Workers. الأسرار تنحفظ هناك (مو هنا): GEMINI_KEY للبحث،
+// و TURN_URL و TURN_USER و TURN_PASS للوسيط (ExpressTURN أو غيره).
 const DB = 'https://alloushat-f1c04-default-rtdb.europe-west1.firebasedatabase.app';
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 
@@ -15,6 +16,16 @@ async function fromApp(token) {
   } catch (e) { return false; }
 }
 
+// STUN is free and public; the relay is added only when its three secrets are set
+function iceServers(env) {
+  const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+  const host = String(env.TURN_URL || '').trim().replace(/^turns?:/, '').split('?')[0];
+  if (host && env.TURN_USER && env.TURN_PASS) {
+    ice.push({ urls: [`turn:${host}`, `turn:${host}?transport=tcp`], username: String(env.TURN_USER).trim(), credential: String(env.TURN_PASS).trim() });
+  }
+  return ice;
+}
+
 const PROMPT = `You identify films and TV series from a plot description written by an Arabic speaker (often Iraqi dialect).
 Return up to 12 real titles whose plot matches the description, best match first. Include Arabic, Turkish, Indian, Korean and Western works when they fit.
 For each: t = original or international English title; ar = array of the Arabic titles it is known by (may be empty); y = release year; k = "movie" or "series".
@@ -25,9 +36,13 @@ const SCHEMA = { type: 'ARRAY', items: { type: 'OBJECT', required: ['t', 'k'], p
 
 export default {
   async fetch(request, env) {
-    if (request.method !== 'POST') return reply(200, { ok: true, key: !!env.GEMINI_KEY });
+    if (request.method !== 'POST') return reply(200, { ok: true, key: !!env.GEMINI_KEY, relay: iceServers(env).length > 1 });
     let body;
     try { body = await request.json(); } catch (e) { return reply(400, { error: 'bad request' }); }
+    if (body.action === 'ice') {
+      if (!(await fromApp(String(body.token || '')))) return reply(403, { error: 'not allowed' });
+      return reply(200, { ice: iceServers(env) });
+    }
     const story = String(body.story || '').trim().slice(0, 500);
     if (story.length < 8) return reply(400, { error: 'short' });
     if (!(await fromApp(String(body.token || '')))) return reply(403, { error: 'not allowed' });
