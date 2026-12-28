@@ -27,7 +27,13 @@
     "رصيد آسيا"
   ],
   "requests": {},
-  "notifications": [],
+  "notifications": [
+    {
+      "id": 1798492173991,
+      "title": "Yu",
+      "text": "Op"
+    }
+  ],
   "share_android": "https://github.com/Alloushat/Alloushat-Store/releases/download/V9/Alloushat-v9.apk",
   "share_ios": "",
   "share_code": "5800927",
